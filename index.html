@@ -80,10 +80,14 @@ function weightedPick(list,n){let pool=[...list],out=[];while(pool.length&&out.l
 function pickFresh(pool,n,used,key){return weightedPick(pool.filter(x=>!used.includes(key(x))),n)}
 function drawPartyContent(teamCount){
 S.usedProfiles??=[];S.usedThemes??=[];S.usedCascades??=[];S.usedLadders??=[];S.usedFinals??=[];S.usedQuestions??=[];S.usedSprint??=[];
-let profiles=pickFresh(PROFILE_POOL,3,S.usedProfiles,x=>x.answer);let grid=pickFresh(GRID_THEME_BANK,4,S.usedThemes,x=>x.theme);let cascades=pickFresh(SPORT_DECKS,3,S.usedCascades,x=>x.cascade.title);let ladders=pickFresh(SPORT_DECKS,teamCount,S.usedLadders,x=>x.ladder.title);let finals=pickFresh(SPORT_DECKS,teamCount,S.usedFinals,x=>x.final.q);
-if(profiles.length<3||grid.length<4||cascades.length<3||ladders.length<teamCount||finals.length<teamCount){toast('La banque de questions inédites est épuisée. Recommencez une partie pour repartir sur une nouvelle sélection.');return false}
-let prompts=[...profiles.flatMap(x=>x.clues),...grid.flatMap(x=>x.q),...cascades.flatMap(x=>x.cascade.items.map(y=>y[0])),...ladders.flatMap(x=>x.ladder.q),...finals.map(x=>x.final.q)];
-if(prompts.some(q=>S.usedQuestions.includes(q))){toast('Une question a déjà été jouée. Relancez une partie pour tirer un nouveau contenu.');return false}
+let profiles,grid,cascades,ladders,finals,prompts;let found=false;
+for(let attempt=0;attempt<500;attempt++){
+profiles=pickFresh(PROFILE_POOL,3,S.usedProfiles,x=>x.answer);grid=pickFresh(GRID_THEME_BANK,4,S.usedThemes,x=>x.theme);cascades=pickFresh(SPORT_DECKS,3,S.usedCascades,x=>x.cascade.title);ladders=pickFresh(SPORT_DECKS,teamCount,S.usedLadders,x=>x.ladder.title);finals=pickFresh(SPORT_DECKS,teamCount,S.usedFinals,x=>x.final.q);
+if(profiles.length<3||grid.length<4||cascades.length<3||ladders.length<teamCount||finals.length<teamCount)break;
+prompts=[...profiles.flatMap(x=>x.clues),...grid.flatMap(x=>x.q),...cascades.flatMap(x=>x.cascade.items.map(y=>y[0])),...ladders.flatMap(x=>x.ladder.q),...finals.map(x=>x.final.q)];
+if(new Set(prompts).size===prompts.length&&!prompts.some(q=>S.usedQuestions.includes(q))){found=true;break}
+}
+if(!found){toast('La banque de questions inédites est épuisée pour cette partie. Ajoutez du contenu avant de relancer.');return false}
 S.r1=profiles.map(x=>structuredClone(x));S.r2={used:[],turn:0,current:null,counts:Array(teamCount).fill(0),answerVisible:false,order:[]};S.grid=grid.map(x=>({theme:x.theme,q:[...x.q],a:[...x.a],d:[...x.d]}));S.r3Pool=SPORT_DECKS.filter(x=>!S.usedCascades.includes(x.cascade.title)&&!cascades.some(y=>y.cascade.title===x.cascade.title)).map(x=>structuredClone(x.cascade));S.r3=cascades.map(x=>structuredClone(x.cascade));S.ladder=ladders.map(x=>structuredClone(x.ladder));S.finals=finals.map(x=>structuredClone(x.final));S.finalCategory='Records et performances';
 S.usedProfiles.push(...profiles.map(x=>x.answer));S.usedThemes.push(...grid.map(x=>x.theme));S.usedCascades.push(...cascades.map(x=>x.cascade.title));S.usedLadders.push(...ladders.map(x=>x.ladder.title));S.usedFinals.push(...finals.map(x=>x.final.q));S.usedQuestions.push(...prompts);return true
 }
